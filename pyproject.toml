@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "casecrush"
+version = "0.1.0"
+description = "Deterministic differential testing and counterexample shrinking for local programs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = []
+keywords = ["competitive-programming", "differential-testing", "fuzzing", "debugging"]
+
+[project.scripts]
+casecrush = "casecrush.core:main"
+
+[tool.setuptools]
+packages = ["casecrush"]

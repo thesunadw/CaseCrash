@@ -1,0 +1,10 @@
+{
+  "generator": ["{python}", "generate.py", "{seed}"],
+  "reference": ["./reference.exe"],
+  "candidate": ["./candidate.exe"],
+  "validator": ["{python}", "validate.py"],
+  "timeout": 2,
+  "compare": "tokens",
+  "shrink": "counted_ints",
+  "budget": 120
+}
