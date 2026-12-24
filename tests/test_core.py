@@ -35,12 +35,32 @@ class CoreTests(unittest.TestCase):
     def test_integration_and_html_escape(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d); cfg=root/'config.json'; out=root/'report'
-            cfg.write_text(json.dumps({'generator':['{python}','-c','print("<script>")'],
+            cfg.write_text(json.dumps({'generator':['{python}','-c','import sys; sys.stdout.buffer.write(b"<script>\\n")'],
                 'reference':['{python}','-c','print(1)'], 'candidate':['{python}','-c','print(0)']}))
             self.assertEqual(main([str(cfg),'--cases','1','--out',str(out)]),1)
-            self.assertEqual((out/'counterexample.in').read_text(),'<script>\n')
+            self.assertEqual((out/'counterexample.in').read_bytes(),b'<script>\n')
             self.assertIn('&lt;script&gt;', (out/'report.html').read_text())
             self.assertNotIn('<script>', (out/'report.html').read_text())
+
+    def test_crlf_saved_and_replayed_exactly(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); cfg=root/'config.json'; out=root/'report'; replay=root/'replay'
+            data=b'line\r\n'
+            actual=b'line\n'
+            cfg.write_text(json.dumps({
+                'generator':['{python}','-c',f'import sys; sys.stdout.buffer.write({data!r})'],
+                'reference':['{python}','-c','import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())'],
+                'candidate':['{python}','-c',f'import sys; sys.stdout.buffer.write({actual!r})'],
+                'compare':'exact'}))
+            self.assertEqual(main([str(cfg),'--cases','1','--out',str(out)]),1)
+            for name, expected in [('original.in',data),('counterexample.in',data),
+                                   ('expected.out',data),('actual.out',actual)]:
+                self.assertEqual((out/name).read_bytes(),expected)
+            # Normalizing CRLF to LF would make these programs agree and lose the failure.
+            self.assertEqual(main([str(cfg),'--replay',str(out/'counterexample.in'),
+                                   '--out',str(replay)]),1)
+            for name in ('original.in','counterexample.in','expected.out','actual.out'):
+                self.assertEqual((replay/name).read_bytes(),(out/name).read_bytes())
     def test_success(self):
         with tempfile.TemporaryDirectory() as d:
             cfg=Path(d)/'config.json'; cmd=['{python}','-c','print(1)']

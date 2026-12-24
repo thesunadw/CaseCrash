@@ -130,7 +130,8 @@ def write_report(out, record):
     out.mkdir(parents=True, exist_ok=True)
     for name, value in [('original.in', record['original']), ('counterexample.in', record['reduced']),
                         ('expected.out', record['reference']['stdout']), ('actual.out', record['candidate']['stdout'])]:
-        (out/name).write_text(value, encoding='utf-8')
+        # Preserve captured line endings on every platform.
+        (out/name).write_bytes(value.encode('utf-8'))
     (out/'report.json').write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf-8')
     esc = lambda x: html.escape(str(x))
     block = lambda title, content: f'<section><h2>{esc(title)}</h2><pre>{esc(content)}</pre></section>'
@@ -163,7 +164,7 @@ def main(argv=None):
         rng = random.Random(args.seed)
         seeds = [None] if args.replay else ([args.case_seed] if args.case_seed is not None else (rng.randrange(2**32) for _ in range(args.cases)))
         for index, seed in enumerate(seeds, 1):
-            if args.replay: data = args.replay.read_text(encoding='utf-8')
+            if args.replay: data = args.replay.read_bytes().decode('utf-8')
             else:
                 command = [x.replace('{seed}', str(seed)) for x in cfg['generator']]
                 g = run(command, '', cfg['timeout'], cwd)
